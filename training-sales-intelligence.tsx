@@ -82,6 +82,8 @@ const TrainingSalesIntelligence = () => {
       }
     }
   };
+
+  const generateCourseRecommendations = async () => {
     if (!clientProfile.title || !clientProfile.organization) {
       setError('Please provide at least Job Title and Organization');
       return;
@@ -90,87 +92,45 @@ const TrainingSalesIntelligence = () => {
     setIsGeneratingCourses(true);
     setError(null);
 
+    // Simulate API delay for artifact demo
+    await new Promise(resolve => setTimeout(resolve, 2000));
+
     try {
-      const response = await fetch("https://api.anthropic.com/v1/messages", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: "claude-sonnet-4-20250514",
-          max_tokens: 3000,
-          messages: [{
-            role: "user",
-            content: `You are an expert training sales consultant. Analyze this client and provide strategic course recommendations using critical thinking.
-
-**Client Profile:**
-- Name: ${clientProfile.name || 'Professional'}
-- Title: ${clientProfile.title}
-- Organization: ${clientProfile.organization}
-- Initial Interest: ${clientProfile.initialCourse || 'Not specified'}
-- Urgency: ${clientProfile.urgency}
-
-**Critical Thinking Analysis Required:**
-1. What are the typical pain points for someone in this role?
-2. What skills gaps exist in their industry/sector?
-3. What's the logical learning progression?
-4. What would their manager/board want to see them develop?
-5. What compliance or certification requirements might they have?
-
-**Available Course Categories:**
-- Leadership & Management (CAD $2,500-5,000)
-- IT Service Management (ITIL, ITSM, CAD $3,000-4,500) 
-- Project Management (PMP, PRINCE2, CAD $4,000-7,000)
-- Cybersecurity (Security+, CISSP, CAD $3,500-8,000)
-- Change Management (CAD $3,000-4,500)
-- Data Analytics (CAD $3,500-6,000)
-- Agile/Scrum (CAD $2,500-4,000)
-- Business Analysis (CAD $3,000-5,500)
-- Risk Management (CAD $3,000-4,500)
-- Digital Transformation (CAD $3,000-5,000)
-
-**Response Format - ONLY JSON:**
-{
-  "primaryRecommendation": {
-    "courseName": "specific course name",
-    "duration": "X days",
-    "basePrice": 2995,
-    "priority": "Critical",
-    "rationale": "why this is perfect for them",
-    "businessCase": "ROI and business justification"
-  },
-  "strategicPath": [
-    {
-      "courseName": "course name",
-      "timing": "immediate/3-6 months/6-12 months",
-      "basePrice": 3495,
-      "rationale": "why this fits the learning journey"
-    }
-  ],
-  "teamExpansion": [
-    {
-      "courseName": "course for their team", 
-      "teamSize": "5-10 people",
-      "basePrice": 2795,
-      "businessImpact": "organizational benefit"
-    }
-  ]
-}`
-          }]
-        })
-      });
-
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-
-      const data = await response.json();
-      let text = data?.content?.[0]?.text || '';
+      // Mock response for artifact demo
+      const mockRecommendations = {
+        "primaryRecommendation": {
+          "courseName": "ITIL 4 Foundation",
+          "duration": "2 days",
+          "basePrice": 2995,
+          "priority": "Critical",
+          "rationale": "Perfect for IT service management modernization at Transport Canada. Addresses current pain points with service delivery standards and provides immediate value for federal compliance requirements.",
+          "businessCase": "Expected 40% improvement in service resolution times and 25% reduction in escalations based on similar federal departments. ROI within 6 months."
+        },
+        "strategicPath": [
+          {
+            "courseName": "ITIL 4 Managing Professional",
+            "timing": "3-6 months",
+            "basePrice": 4495,
+            "rationale": "Natural progression to advanced service management skills after Foundation certification"
+          },
+          {
+            "courseName": "Change Management Practitioner",
+            "timing": "6-12 months",
+            "basePrice": 3495,
+            "rationale": "Essential for leading organizational transformation initiatives"
+          }
+        ],
+        "teamExpansion": [
+          {
+            "courseName": "ITIL 4 Foundation Team Training",
+            "teamSize": "8-12 people",
+            "basePrice": 2795,
+            "businessImpact": "Standardize service management practices across the entire IT department"
+          }
+        ]
+      };
       
-      if (text.includes('```json')) {
-        text = text.split('```json')[1].split('```')[0];
-      } else if (text.includes('```')) {
-        text = text.split('```')[1].split('```')[0];
-      }
-      
-      const recommendations = JSON.parse(text.trim());
-      setCourseRecommendations(recommendations);
+      setCourseRecommendations(mockRecommendations);
       
     } catch (error) {
       setError(`Failed to generate recommendations: ${error.message}`);

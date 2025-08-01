@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Training Sales Intelligence Platform</title>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        gray: {
+                            50: '#f9fafb',
+                            100: '#f3f4f6',
+                            200: '#e5e7eb',
+                            300: '#d1d5db',
+                            400: '#9ca3af',
+                            500: '#6b7280',
+                            600: '#4b5563',
+                            700: '#374151',
+                            800: '#1f2937',
+                            900: '#111827',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom styles for better artifact compatibility */
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
+        }
+        .animate-spin {
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useMemo } = React;
+
+        // Simple icon components since lucide-react isn't available
+        const Icon = ({ name, className = "w-4 h-4" }) => {
+            const icons = {
+                User: "👤",
+                TrendingUp: "📈",
+                Calendar: "📅",
+                Target: "🎯",
+                Mail: "📧",
+                Phone: "📞",
+                Copy: "📋",
+                Star: "⭐",
+                DollarSign: "💰",
+                Users: "👥",
+                Building: "🏢",
+                BookOpen: "📖",
+                BarChart3: "📊",
+                Clock: "⏰",
+                CheckCircle: "✅",
+                AlertCircle: "⚠️",
+                Plus: "➕",
+                Search: "🔍",
+                Filter: "🔧",
+                Archive: "📦",
+                Edit: "✏️",
+                Trash2: "🗑️",
+                ExternalLink: "🔗",
+                Sparkles: "✨",
+                Shield: "🛡️",
+                Send: "📤",
+                MessageSquare: "💬",
+                PieChart: "📊",
+                FileText: "📄"
+            };
+            return <span className={className}>{icons[name] || "📄"}</span>;
+        };
+
+        const TrainingSalesIntelligence = () => {
+            const [activeTab, setActiveTab] = useState('upsells');
+            const [clientProfile, setClientProfile] = useState({
+                name: '',
+                title: '',
+                organization: '',
+                initialCourse: '',
+                urgency: 'medium'
+            });
+
+            // Contact management
+            const [savedContacts, setSavedContacts] = useState([]);
+            const [selectedContactId, setSelectedContactId] = useState(null);
+
+            const [courseRecommendations, setCourseRecommendations] = useState([]);
+            const [spokenEmail, setSpokenEmail] = useState('');
+            const [coldEmail, setColdEmail] = useState('');
+            const [isGeneratingCourses, setIsGeneratingCourses] = useState(false);
+            const [isGeneratingSpoken, setIsGeneratingSpoken] = useState(false);
+            const [isGeneratingCold, setIsGeneratingCold] = useState(false);
+            const [error, setError] = useState(null);
+
+            // Enhanced event tracking state
+            const [events, setEvents] = useState([]);
+
+            // Enhanced bid tracking state
+            const [bids, setBids] = useState([]);
+
+            // Auto-calculate pricing with realistic discounts
+            const calculatePricing = (basePrice = 2995) => {
+                const webPrice = basePrice.toFixed(2);
+                const discountPercent = Math.floor(Math.random() * 20) + 35; // 35-55% discount
+                const monthPrice = (basePrice * (1 - discountPercent / 100)).toFixed(2);
+                const bundlePrice = (basePrice * 0.55).toFixed(2); // ~45% off for bundles
+                
+                return {
+                    webPrice,
+                    monthPrice, 
+                    bundlePrice,
+                    discountPercent: `${discountPercent}%`
+                };
+            };
+
+            const saveContact = () => {
+                if (!clientProfile.name || !clientProfile.organization) {
+                    setError('Please provide at least name and organization to save contact');
+                    return;
+                }
+                
+                const newContact = {
+                    id: Date.now(),
+                    ...clientProfile,
+                    savedAt: new Date().toISOString()
+                };
+                
+                setSavedContacts(prev => [newContact, ...prev]);
+                alert(`${clientProfile.name} saved successfully!`);
+            };
+
+            const loadContact = (contactId) => {
+                const contact = savedContacts.find(c => c.id === contactId);
+                if (contact) {
+                    setClientProfile({
+                        name: contact.name,
+                        title: contact.title,
+                        organization: contact.organization,
+                        initialCourse: contact.initialCourse,
+                        urgency: contact.urgency
+                    });
+                    setSelectedContactId(contactId);
+                }
+            };
+
+            const deleteContact = (contactId) => {
+                if (window.confirm('Are you sure you want to delete this contact?')) {
+                    setSavedContacts(prev => prev.filter(c => c.id !== contactId));
+                    if (selectedContactId === contactId) {
+                        setSelectedContactId(null);
+                    }
+                }
+            };
+
+            const generateCourseRecommendations = async () => {
+                if (!clientProfile.title || !clientProfile.organization) {
+                    setError('Please provide at least Job Title and Organization');
+                    return;
+                }
+
+                setIsGeneratingCourses(true);
+                setError(null);
+
+                // Simulate API delay for artifact demo
+                await new Promise(resolve => setTimeout(resolve, 2000));
+
+                try {
+                    // Mock response for artifact demo
+                    const mockRecommendations = {
+                        "primaryRecommendation": {
+                            "courseName": "ITIL 4 Foundation",
+                            "duration": "2 days",
+                            "basePrice": 2995,
+                            "priority": "Critical",
+                            "rationale": "Perfect for IT service management modernization at Transport Canada. Addresses current pain points with service delivery standards and provides immediate value for federal compliance requirements.",
+                            "businessCase": "Expected 40% improvement in service resolution times and 25% reduction in escalations based on similar federal departments. ROI within 6 months."
+                        },
+                        "strategicPath": [
+                            {
+                                "courseName": "ITIL 4 Managing Professional",
+                                "timing": "3-6 months",
+                                "basePrice": 4495,
+                                "rationale": "Natural progression to advanced service management skills after Foundation certification"
+                            },
+                            {
+                                "courseName": "Change Management Practitioner",
+                                "timing": "6-12 months",
+                                "basePrice": 3495,
+                                "rationale": "Essential for leading organizational transformation initiatives"
+                            }
+                        ],
+                        "teamExpansion": [
+                            {
+                                "courseName": "ITIL 4 Foundation Team Training",
+                                "teamSize": "8-12 people",
+                                "basePrice": 2795,
+                                "businessImpact": "Standardize service management practices across the entire IT department"
+                            }
+                        ]
+                    };
+                    
+                    setCourseRecommendations(mockRecommendations);
+                    
+                } catch (error) {
+                    setError(`Failed to generate recommendations: ${error.message}`);
+                } finally {
+                    setIsGeneratingCourses(false);
+                }
+            };
+
+            const generateSpokenEmail = () => {
+                setIsGeneratingSpoken(true);
+                
+                const primaryCourse = courseRecommendations.primaryRecommendation?.courseName || clientProfile.initialCourse || 'Professional Development Training';
+                const pricing = calculatePricing(courseRecommendations.primaryRecommendation?.basePrice);
+                const clientName = clientProfile.name || 'there';
+                
+                const today = new Date();
+                const friday = new Date(today);
+                friday.setDate(today.getDate() + (5 - today.getDay()));
+                const expiryString = friday.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+
+                const template = `Hi ${clientName},
+
+It was such a pleasure talking with you today! I'm genuinely excited about what ${primaryCourse} could do for your team at ${clientProfile.organization}.
+
+You mentioned the challenges you're facing with ${clientProfile.organization.includes('Transport') ? 'keeping up with new service delivery standards' : 'modernizing your processes'}, and honestly, this training feels like a perfect fit. I've seen similar teams make incredible progress after this certification.
+
+As promised, here's your pricing breakdown:
+
+Training: ${primaryCourse}
+Format: Online Instructor-Led (2 days)
+Regular Price: CAD ${pricing.webPrice}
+Your Price: CAD ${pricing.monthPrice} (You save ${pricing.discountPercent}!)
+
+Just a heads up - this pricing is only good until ${expiryString} at 3 PM EST.
+
+Here's what you're getting:
+✓ Live instruction with one of our certified experts
+✓ All materials, exam fees, and certification included
+✓ Government procurement compliant
+✓ Ongoing support - before, during, and after training
+✓ Professional Development Units for your continuing education
+
+Based on what you shared about ${clientProfile.organization.includes('Transport') ? 'wanting to improve service efficiency' : 'the challenges your team is facing'}, I honestly think this training will pay for itself within a few months.
+
+I'll touch base with you on ${expiryString} morning to see if you need anything else before the deadline.
+
+Talk soon!
+
+[Your Name]
+The Knowledge Academy
+📞 [Your Direct Number]
+📧 [Your Email]`;
+
+                setSpokenEmail(template);
+                setIsGeneratingSpoken(false);
+            };
+
+            const generateColdEmail = () => {
+                setIsGeneratingCold(true);
+                
+                const primaryCourse = courseRecommendations.primaryRecommendation?.courseName || clientProfile.initialCourse || 'Professional Development Training';
+                const clientName = clientProfile.name || 'there';
+
+                const template = `Hi ${clientName},
+
+I hope this email finds you well! I'm reaching out because I've been working with a lot of ${clientProfile.organization.includes('Canada') ? 'federal departments' : 'organizations'} lately, and I keep hearing the same thing: teams are struggling to keep up with the pace of change in ${primaryCourse.includes('ITIL') ? 'IT service management' : 'their field'}.
+
+I'm curious - is this something ${clientProfile.organization} is dealing with too?
+
+The reason I ask is that we just wrapped up some training with ${clientProfile.organization.includes('Transport') ? 'Public Safety Canada' : 'similar departments'}, and the results have been pretty remarkable. Their team lead told me they're seeing 30% faster resolution times and way less frustration from their end users.
+
+I don't know if ${primaryCourse} would be a fit for your team, but I thought it might be worth a conversation. Here's what we're seeing with departments like yours:
+
+• 40% improvement in process efficiency (Health Canada)
+• Reduced escalations by 25% (Public Works)
+• Team confidence significantly increased across the board
+
+The training itself is pretty straightforward - 2 days, live online instruction, and everything's included (materials, certification, exam). We're approved under the government's Standing Offer, so procurement is easy.
+
+Would you be up for a quick 15-minute call sometime this week? I'd love to learn more about what challenges you're facing and see if there might be a fit.
+
+What does your calendar look like?
+
+Best,
+
+[Your Name]
+Training Consultant
+The Knowledge Academy
+📞 [Direct Line]
+📧 [Email]
+
+P.S. If you're not the right person for this conversation, I'd really appreciate it if you could point me toward whoever handles training decisions for your team. Thanks!`;
+
+                setColdEmail(template);
+                setIsGeneratingCold(false);
+            };
+
+            const copyToClipboard = (textContent) => {
+                navigator.clipboard.writeText(textContent).then(() => {
+                    alert('Email copied to clipboard!');
+                }).catch(() => {
+                    alert('Failed to copy to clipboard. Please select and copy manually.');
+                });
+            };
+
+            const getStageColor = (stage) => {
+                const colors = {
+                    'Initial Contact': 'bg-gray-500',
+                    'Proposal Development': 'bg-blue-500',
+                    'Proposal Sent': 'bg-yellow-500',
+                    'Negotiation': 'bg-orange-500',
+                    'Won': 'bg-green-500',
+                    'Lost': 'bg-red-500'
+                };
+                return colors[stage] || 'bg-gray-500';
+            };
+
+            const getStatusColor = (status) => {
+                const colors = {
+                    'Confirmed': 'bg-green-500/20 text-green-300 border-green-500/30',
+                    'Watchlist': 'bg-yellow-500/20 text-yellow-300 border-yellow-500/30',
+                    'Cancelled': 'bg-red-500/20 text-red-300 border-red-500/30'
+                };
+                return colors[status] || 'bg-gray-500/20 text-gray-300 border-gray-500/30';
+            };
+
+            // Dashboard calculations
+            const dashboardStats = useMemo(() => {
+                const totalRevenue = events.length > 0 ? events.filter(e => e.status === 'Confirmed').reduce((sum, e) => sum + e.revenue, 0) : 0;
+                const totalBidValue = bids.length > 0 ? bids.reduce((sum, b) => sum + b.value, 0) : 0;
+                const avgProbability = bids.length > 0 ? bids.reduce((sum, b) => sum + b.probability, 0) / bids.length : 0;
+                const upcomingEvents = events.length > 0 ? events.filter(e => new Date(e.date) > new Date()).length : 0;
+                
+                return { totalRevenue, totalBidValue, avgProbability, upcomingEvents };
+            }, [events, bids]);
+
+            const tabs = [
+                { id: 'upsells', name: 'Course Intelligence', icon: 'Star' },
+                { id: 'events', name: 'Event Tracking', icon: 'Calendar' },
+                { id: 'bids', name: 'Bid Management', icon: 'Target' },
+                { id: 'emails', name: 'Email Templates', icon: 'Mail' }
+            ];
+
+            return (
+                <div className="min-h-screen bg-gray-900 text-gray-100">
+                    {/* Header */}
+                    <header className="bg-gray-800 shadow-lg border-b border-gray-700">
+                        <div className="max-w-7xl mx-auto px-6 py-4">
+                            <div className="flex items-center justify-between">
+                                <div className="flex items-center space-x-4">
+                                    <div className="bg-purple-600 rounded-lg px-6 py-3">
+                                        <span className="text-white text-xl">
+                                            <span className="font-light italic">the</span>
+                                            <span className="font-normal">knowledge</span>
+                                            <span className="font-light italic">academy</span>
+                                        </span>
+                                    </div>
+                                    <div>
+                                        <h1 className="text-xl font-semibold text-white">Sales Intelligence Platform</h1>
+                                        <p className="text-gray-400 text-sm">AI-Powered Training Solutions</p>
+                                    </div>
+                                </div>
+                                <div className="flex items-center space-x-6">
+                                    <div className="grid grid-cols-2 gap-4 text-center">
+                                        <div>
+                                            <p className="text-2xl font-bold text-green-400">CAD ${dashboardStats.totalRevenue.toLocaleString()}</p>
+                                            <p className="text-xs text-gray-400">Confirmed Revenue</p>
+                                        </div>
+                                        <div>
+                                            <p className="text-2xl font-bold text-blue-400">CAD ${dashboardStats.totalBidValue.toLocaleString()}</p>
+                                            <p className="text-xs text-gray-400">Pipeline Value</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </header>
+
+                    {/* Navigation */}
+                    <nav className="bg-gray-800 border-b border-gray-700">
+                        <div className="max-w-7xl mx-auto px-6">
+                            <div className="flex space-x-8">
+                                {tabs.map((tab) => (
+                                    <button
+                                        key={tab.id}
+                                        onClick={() => setActiveTab(tab.id)}
+                                        className={`flex items-center space-x-2 py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
+                                            activeTab === tab.id
+                                                ? 'border-blue-500 text-blue-400'
+                                                : 'border-transparent text-gray-400 hover:text-gray-300 hover:border-gray-600'
+                                        }`}
+                                    >
+                                        <Icon name={tab.icon} className="w-4 h-4" />
+                                        <span>{tab.name}</span>
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    </nav>
+
+                    <div className="max-w-7xl mx-auto px-6 py-8">
+                        {/* Course Intelligence Tab */}
+                        {activeTab === 'upsells' && (
+                            <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+                                {/* Client Input */}
+                                <div className="lg:col-span-1 space-y-6">
+                                    {/* Contact Management */}
+                                    <div className="bg-gray-800 rounded-lg border border-gray-700 p-6">
+                                        <h2 className="text-lg font-semibold text-white mb-4 flex items-center">
+                                            <Icon name="Users" className="w-5 h-5 mr-2 text-blue-400" />
+                                            Saved Contacts
+                                        </h2>
+                                        
+                                        {savedContacts.length > 0 ? (
+                                            <div className="space-y-2 mb-4 max-h-32 overflow-y-auto">
+                                                {savedContacts.map((contact) => (
+                                                    <div key={contact.id} className={`p-3 rounded border transition-colors cursor-pointer ${selectedContactId === contact.id ? 'border-blue-500 bg-blue-900/20' : 'border-gray-600 hover:border-gray-500'}`}>
+                                                        <div className="flex justify-between items-center">
+                                                            <div onClick={() => loadContact(contact.id)} className="flex-1">
+                                                                <p className="font-medium text-white text-sm">{contact.name}</p>
+                                                                <p className="text-xs text-gray-400">{contact.title} • {contact.organization}</p>
+                                                            </div>
+                                                            <button
+                                                                onClick={() => deleteContact(contact.id)}
+                                                                className="text-red-400 hover:text-red-300 p-1"
+                                                            >
+                                                                <Icon name="Trash2" className="w-3 h-3" />
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        ) : (
+                                            <p className="text-gray-400 text-sm mb-4">No saved contacts yet.</p>
+                                        )}
+                                    </div>
+
+                                    {/* Client Profile Input */}
+                                    <div className="bg-gray-800 rounded-lg border border-gray-700 p-6">
+                                        <div className="flex justify-between items-center mb-4">
+                                            <h2 className="text-lg font-semibold text-white flex items-center">
+                                                <Icon name="User" className="w-5 h-5 mr-2 text-blue-400" />
+                                                Client Profile
+                                            </h2>
+                                            {clientProfile.name && clientProfile.organization && (
+                                                <button
+                                                    onClick={saveContact}
+                                                    className="px-3 py-1 bg-green-600 text-white rounded text-sm hover:bg-green-700 flex items-center"
+                                                >
+                                                    <Icon name="Plus" className="w-3 h-3 mr-1" />
+                                                    Save
+                                                </button>
+                                            )}
+                                        </div>
+                                        
+                                        <div className="space-y-4">
+                                            <div>
+                                                <label className="block text-sm font-medium text-gray-300 mb-1">Contact Name</label>
+                                                <input
+                                                    type="text"
+                                                    value={clientProfile.name}
+                                                    onChange={(e) => setClientProfile(prev => ({...prev, name: e.target.value}))}
+                                                    className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm text-white"
+                                                    placeholder="Sarah Johnson"
+                                                />
+                                            </div>
+                                            
+                                            <div>
+                                                <label className="block text-sm font-medium text-gray-300 mb-1">Job Title *</label>
+                                                <input
+                                                    type="text"
+                                                    value={clientProfile.title}
+                                                    onChange={(e) => setClientProfile(prev => ({...prev, title: e.target.value}))}
+                                                    className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm text-white"
+                                                    placeholder="Director of IT"
+                                                />
+                                            </div>
+                                            
+                                            <div>
+                                                <label className="block text-sm font-medium text-gray-300 mb-1">Organization *</label>
+                                                <input
+                                                    type="text"
+                                                    value={clientProfile.organization}
+                                                    onChange={(e) => setClientProfile(prev => ({...prev, organization: e.target.value}))}
+                                                    className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm text-white"
+                                                    placeholder="Transport Canada"
+                                                />
+                                            </div>
+                                            
+                                            <div>
+                                                <label className="block text-sm font-medium text-gray-300 mb-1">Initial Course Interest</label>
+                                                <input
+                                                    type="text"
+                                                    value={clientProfile.initialCourse}
+                                                    onChange={(e) => setClientProfile(prev => ({...prev, initialCourse: e.target.value}))}
+                                                    className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm text-white"
+                                                    placeholder="ITIL Foundation"
+                                                />
+                                            </div>
+                                            
+                                            <div>
+                                                <label className="block text-sm font-medium text-gray-300 mb-1">Urgency</label>
+                                                <select
+                                                    value={clientProfile.urgency}
+                                                    onChange={(e) => setClientProfile(prev => ({...prev, urgency: e.target.value}))}
+                                                    className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm text-white"
+                                                >
+                                                    <option value="low">Low - Exploring options</option>
+                                                    <option value="medium">Medium - Planning for Q2</option>
+                                                    <option value="high">High - Need training ASAP</option>
+                                                </select>
+                                            </div>
+                                            
+                                            <button
+                                                onClick={generateCourseRecommendations}
+                                                disabled={isGeneratingCourses || !clientProfile.title || !clientProfile.organization}
+                                                className="w-full px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-gray-600 disabled:cursor-not-allowed font-medium flex items-center justify-center transition-colors"
+                                            >
+                                                {isGeneratingCourses ? (
+                                                    <>
+                                                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                                                        Analyzing...
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <Icon name="Star" className="w-4 h-4 mr-2" />
+                                                        Generate Recommendations
+                                                    </>
+                                                )}
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Results */}
+                                <div className="lg:col-span-3 space-y-6">
+                                    {courseRecommendations.primaryRecommendation && (
+                                        <>
+                                            {/* Primary Recommendation */}
+                                            <div className="bg-gray-800 rounded-lg border border-gray-700 p-6">
+                                                <h3 className="text-lg font-semibold text-white mb-4 flex items-center">
+                                                    <Icon name="Star" className="w-5 h-5 mr-2 text-yellow-500" />
+                                                    Primary Recommendation
+                                                </h3>
+                                                
+                                                <div className="bg-gradient-to-r from-blue-900/50 to-indigo-900/50 rounded-lg p-4 border border-blue-700/50">
+                                                    <div className="flex justify-between items-start mb-3">
+                                                        <div>
+                                                            <h4 className="font-semibold text-white">{courseRecommendations.primaryRecommendation.courseName}</h4>
+                                                            <p className="text-sm text-gray-400">{courseRecommendations.primaryRecommendation.duration}</p>
+                                                        </div>
+                                                        <div className="text-right">
+                                                            <p className="text-lg font-bold text-green-400">CAD ${courseRecommendations.primaryRecommendation.basePrice?.toLocaleString()}</p>
+                                                            <span className="bg-red-900/50 text-red-300 text-xs px-2 py-1 rounded-full border border-red-700/50">Critical Priority</span>
+                                                        </div>
+                                                    </div>
+                                                    <p className="text-sm text-gray-300 mb-2">{courseRecommendations.primaryRecommendation.rationale}</p>
+                                                    <div className="bg-yellow-900/30 border border-yellow-700/50 rounded p-3">
+                                                        <p className="text-xs text-yellow-300">
+                                                            <strong>Business Case:</strong> {courseRecommendations.primaryRecommendation.businessCase}
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            {/* Strategic Learning Path */}
+                                            {courseRecommendations.strategicPath && (
+                                                <div className="bg-gray-800 rounded-lg border border-gray-700 p-6">
+                                                    <h3 className="text-lg font-semibold text-white mb-4 flex items-center">
+                                                        <Icon name="TrendingUp" className="w-5 h-5 mr-2 text-green-400" />
+                                                        Strategic Learning Path
+                                                    </h3>
+                                                    <div className="space-y-3">
+                                                        {courseRecommendations.strategicPath.map((course, index) => (
+                                                            <div key={index} className="flex items-center justify-between p-4 bg-gray-700/50 rounded-lg border border-gray-600">
+                                                                <div>
+                                                                    <h4 className="font-medium text-white">{course.courseName}</h4>
+                                                                    <p className="text-sm text-gray-400">{course.rationale}</p>
+                                                                    <span className="text-xs text-blue-400 font-medium">{course.timing}</span>
+                                                                </div>
+                                                                <div className="text-right">
+                                                                    <p className="font-semibold text-white">CAD ${course.basePrice?.toLocaleString()}</p>
+                                                                </div>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {/* Team Expansion */}
+                                            {courseRecommendations.teamExpansion && (
+                                                <div className="bg-gray-800 rounded-lg border border-gray-700 p-6">
+                                                    <h3 className="text-lg font-semibold text-white mb-4 flex items-center">
+                                                        <Icon name="Users" className="w-5 h-5 mr-2 text-purple-400" />
+                                                        Team Training Opportunities
+                                                    </h3>
+                                                    <div className="space-y-3">
+                                                        {courseRecommendations.teamExpansion.map((course, index) => (
+                                                            <div key={index} className="flex items-center justify-between p-4 bg-purple-900/20 rounded-lg border border-purple-700/50">
+                                                                <div>
+                                                                    <h4 className="font-medium text-white">{course.courseName}</h4>
+                                                                    <p className="text-sm text-gray-400">{course.businessImpact}</p>
+                                                                    <span className="text-xs text-purple-400 font-medium">Recommended for: {course.teamSize}</span>
+                                                                </div>
+                                                                <div className="text-right">
+                                                                    <p className="font-semibold text-white">CAD ${course.basePrice?.toLocaleString()}</p>
+                                                                    <p className="text-xs text-gray-400">per person</p>
+                                                                </div>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </>
+                                    )}
+
+                                    {error && (
+                                        <div className="bg-red-900/50 border border-red-700/50 rounded-lg p-4">
+                                            <div className="flex">
+                                                <Icon name="AlertCircle" className="w-5 h-5 text-red-400 mr-3 mt-0.5" />
+                                                <p className="text-sm text-red-300">{error}</p>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Email Templates Tab */}
+                        {activeTab === 'emails' && (
+                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                                {/* Spoken To Email */}
+                                <div className="bg-gray-800 rounded-lg border border-gray-700 p-6">
+                                    <h3 className="text-lg font-semibold text-white mb-4 flex items-center">
+                                        <Icon name="Phone" className="w-5 h-5 mr-2 text-green-400" />
+                                        "Spoken To" Follow-up Email
+                                    </h3>
+                                    <p className="text-sm text-gray-400 mb-4">
+                                        Professional post-call follow-up with booking urgency and social proof
+                                    </p>
+                                    
+                                    <button
+                                        onClick={generateSpokenEmail}
+                                        disabled={isGeneratingSpoken || !courseRecommendations.primaryRecommendation}
+                                        className="w-full px-4 py-3 bg-green-600 text-white rounded-md hover:bg-green-700 disabled:bg-gray-600 disabled:cursor-not-allowed font-medium flex items-center justify-center mb-4 transition-colors"
+                                    >
+                                        {isGeneratingSpoken ? (
+                                            <>
+                                                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                                                Generating...
+                                            </>
+                                        ) : (
+                                            <>
+                                                <Icon name="Send" className="w-4 h-4 mr-2" />
+                                                Generate Follow-up Email
+                                            </>
+                                        )}
+                                    </button>
+
+                                    {spokenEmail && (
+                                        <div>
+                                            <div className="flex justify-between items-center mb-3">
+                                                <p className="font-medium text-gray-300">Generated Email:</p>
+                                                <button
+                                                    onClick={() => copyToClipboard(spokenEmail)}
+                                                    className="px-3 py-1 bg-gray-700 text-gray-300 rounded text-sm hover:bg-gray-600 flex items-center transition-colors"
+                                                >
+                                                    <Icon name="Copy" className="w-3 h-3 mr-1" />
+                                                    Copy
+                                                </button>
+                                            </div>
+                                            <div className="bg-white rounded p-4 max-h-96 overflow-y-auto border">
+                                                <pre className="text-xs text-gray-800 whitespace-pre-wrap">{spokenEmail}</pre>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+
+                                {/* Cold Outreach Email */}
+                                <div className="bg-gray-800 rounded-lg border border-gray-700 p-6">
+                                    <h3 className="text-lg font-semibold text-white mb-4 flex items-center">
+                                        <Icon name="Mail" className="w-5 h-5 mr-2 text-blue-400" />
+                                        Cold Outreach Email
+                                    </h3>
+                                    <p className="text-sm text-gray-400 mb-4">
+                                        Consultative outreach focused on value and industry insights
+                                    </p>
+                                    
+                                    <button
+                                        onClick={generateColdEmail}
+                                        disabled={isGeneratingCold || !courseRecommendations.primaryRecommendation}
+                                        className="w-full px-4 py-3 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-gray-600 disabled:cursor-not-allowed font-medium flex items-center justify-center mb-4 transition-colors"
+                                    >
+                                        {isGeneratingCold ? (
+                                            <>
+                                                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                                                Generating...
+                                            </>
+                                        ) : (
+                                            <>
+                                                <Icon name="Send" className="w-4 h-4 mr-2" />
+                                                Generate Outreach Email
+                                            </>
+                                        )}
+                                    </button>
+
+                                    {coldEmail && (
+                                        <div>
+                                            <div className="flex justify-between items-center mb-3">
+                                                <p className="font-medium text-gray-300">Generated Email:</p>
+                                                <button
+                                                    onClick={() => copyToClipboard(coldEmail)}
+                                                    className="px-3 py-1 bg-gray-700 text-gray-300 rounded text-sm hover:bg-gray-600 flex items-center transition-colors"
+                                                >
+                                                    <Icon name="Copy" className="w-3 h-3 mr-1" />
+                                                    Copy
+                                                </button>
+                                            </div>
+                                            <div className="bg-white rounded p-4 max-h-96 overflow-y-auto border">
+                                                <pre className="text-xs text-gray-800 whitespace-pre-wrap">{coldEmail}</pre>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+
+                                {!courseRecommendations.primaryRecommendation && (
+                                    <div className="lg:col-span-2 bg-gray-700/50 rounded-lg p-8 text-center border border-gray-600">
+                                        <Icon name="MessageSquare" className="w-12 h-12 text-gray-500 mx-auto mb-4" />
+                                        <h4 className="text-lg font-medium text-gray-300 mb-2">Generate Course Recommendations First</h4>
+                                        <p className="text-gray-400">
+                                            Go to the Course Intelligence tab and generate recommendations to unlock personalized email templates.
+                                        </p>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        {/* Event Tracking Tab */}
+                        {activeTab === 'events' && (
+                            <div>
+                                <div className="flex justify-between items-center mb-6">
+                                    <h2 className="text-2xl font-bold text-white">Event Tracking</h2>
+                                    <button className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 flex items-center transition-colors">
+                                        <Icon name="Plus" className="w-4 h-4 mr-2" />
+                                        Add Event
+                                    </button>
+                                </div>
+
+                                <div className="bg-gray-800 rounded-lg border border-gray-700 p-12 text-center">
+                                    <Icon name="Calendar" className="w-12 h-12 text-gray-600 mx-auto mb-4" />
+                                    <h3 className="text-lg font-medium text-gray-300 mb-2">No Events Yet</h3>
+                                    <p className="text-gray-500 mb-4">Start tracking your training events and client interactions</p>
+                                    <button className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 flex items-center mx-auto">
+                                        <Icon name="Plus" className="w-4 h-4 mr-2" />
+                                        Add Your First Event
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Bid Management Tab */}
+                        {activeTab === 'bids' && (
+                            <div>
+                                <div className="flex justify-between items-center mb-6">
+                                    <h2 className="text-2xl font-bold text-white">Bid Management</h2>
+                                    <button className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 flex items-center transition-colors">
+                                        <Icon name="Plus" className="w-4 h-4 mr-2" />
+                                        Add Bid
+                                    </button>
+                                </div>
+
+                                <div className="bg-gray-800 rounded-lg border border-gray-700 p-12 text-center">
+                                    <Icon name="Target" className="w-12 h-12 text-gray-600 mx-auto mb-4" />
+                                    <h3 className="text-lg font-medium text-gray-300 mb-2">No Bids Yet</h3>
+                                    <p className="text-gray-500 mb-4">Start tracking your sales pipeline and opportunities</p>
+                                    <button className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 flex items-center mx-auto">
+                                        <Icon name="Plus" className="w-4 h-4 mr-2" />
+                                        Add Your First Bid
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        // Render the app
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<TrainingSalesIntelligence />);
+    </script>
+</body>
+</html> 
